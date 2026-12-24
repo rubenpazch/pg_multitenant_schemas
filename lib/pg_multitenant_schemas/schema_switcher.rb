@@ -83,7 +83,7 @@ module PgMultitenantSchemas
 
         conn = connection
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        execute_sql(conn, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};")
+        Lifecycle.perform(:create, schema_name) { execute_sql(conn, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};") }
       end
 
       # Drop a PostgreSQL schema
@@ -102,7 +102,7 @@ module PgMultitenantSchemas
         conn = connection
         cascade_option = cascade ? "CASCADE" : "RESTRICT"
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        execute_sql(conn, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};")
+        Lifecycle.perform(:drop, schema_name) { execute_sql(conn, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};") }
       end
 
       # Check if a schema exists in the database

@@ -25,7 +25,9 @@ RSpec.describe PgMultitenantSchemas::Generators::AdminApiGenerator do
     it "ships a deny-by-default auth hook for the app to implement" do
       expect(code).to include("before_action :authenticate_admin!")
       expect(code).to include("def authenticate_admin!")
-      expect(code).to include("head :forbidden")
+      expect(code).to include("head :forbidden unless current_admin")
+      expect(code).to match(/def current_admin\s+nil\s+end/)
+      expect(code.scan("Lifecycle.authorize(actor: current_admin)").size).to eq(2)
     end
   end
 

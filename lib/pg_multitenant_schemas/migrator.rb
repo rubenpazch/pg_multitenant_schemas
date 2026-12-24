@@ -60,6 +60,8 @@ module PgMultitenantSchemas
       # Create a new tenant with schema and migrations
       def create_tenant_with_schema(attributes, verbose: true)
         validate_tenant_model_exists
+        # Before the registry row, so a denied call leaves nothing behind.
+        Lifecycle.require_actor!(:create)
         tenant = Tenant.create!(attributes)
         schema_name = extract_schema_name(tenant)
 
@@ -73,7 +75,7 @@ module PgMultitenantSchemas
         puts "⏪ Rolling back #{steps} steps for #{schema_name}" if verbose
         original_schema = current_schema
 
-        perform_rollback(schema_name, steps, verbose)
+        Lifecycle.perform(:rollback, schema_name) { perform_rollback(schema_name, steps, verbose) }
       ensure
         switch_to_schema(original_schema) if original_schema
       end

@@ -4,7 +4,7 @@ Gema Ruby de multitenancy para Rails: **un schema de PostgreSQL por tenant**, el
 
 > Repo **público** y gema publicada en RubyGems. No escribir aquí secretos ni detalles de las apps privadas que la usan.
 
-Estado revisado el 2026-12-24: versión 0.3.6 publicada; lo pendiente de publicar está en la rama `feat/saas-base` (ver «Trabajo en curso»).
+Estado revisado el 2026-12-24: versión 0.3.6 publicada; 0.4.0 lista en la rama `feat/saas-base`.
 
 ## Dónde encaja
 
@@ -24,6 +24,7 @@ Para que un cambio llegue a `lbyte-app`: push de la rama y `bundle update pg_mul
 - `schema_switcher.rb`: el SQL (`SET search_path`, crear, borrar y listar schemas).
 - `tenant_resolver.rb`: del host al subdominio y al tenant.
 - `migrator.rb` + `migration_*.rb`: `setup_tenant`, `migrate_all`, `migrate_tenant`, `rollback_tenant`, `create_tenant_with_schema`.
+- `lifecycle.rb`: candado y auditoría de crear, borrar y revertir tenants.
 - `rails/controller_concern.rb`: `before_action :resolve_tenant_context` y `after_action :reset_tenant_context`.
 - `rails/railtie.rb`: middleware de desarrollo, concern, tareas rake y generadores.
 - `rails/generators/`: `install`, `tenant_migration`, `admin_api`.
@@ -31,34 +32,25 @@ Para que un cambio llegue a `lbyte-app`: push de la rama y `bundle update pg_mul
 
 ## Comandos
 
-Ruby 4.0.5 (`.ruby-version`, con rbenv).
+Ruby 4.0.10 (`.ruby-version`, con rbenv).
 
 ```bash
-bundle exec rspec                     # 224 pruebas; NO incluye las de integración
+bundle exec rspec                     # NO incluye las de integración
 bundle exec rspec --tag integration   # 21 pruebas contra PostgreSQL real (base pg_multitenant_test, rol postgres)
 bundle exec rubocop
 ```
 
 `.rspec` excluye `:integration`, y casi todo lo demás usa dobles. Si tocas SQL, `search_path` o migraciones, corre **las dos**. Después corre también los specs de `../lbyte-app`, que la prueban dentro de Rails.
 
-## Trabajo en curso (rama `feat/saas-base`)
+## Seguridad del ciclo de vida
 
-Está en `[Unreleased]` del CHANGELOG:
+Crear, borrar o revertir un tenant exige `Lifecycle.authorize(actor:)`; sin responsable, la gema lo niega. Toda vía nueva que cree o borre schemas debe pasar por `Lifecycle.perform`. Los specs corren con un actor; usa la etiqueta `:unauthorized` para probar sin él. Detalle: `docs/security.md`.
 
-- Se elimina el motor de interfaz (`ui/`) y sus opciones. **Rompe compatibilidad.**
-- Nuevo `tenant_migration_paths`, por defecto `["db/tenant_migrate"]`. **También rompe compatibilidad**: antes los tenants migraban desde `db/migrate`. Una app que quiera lo anterior debe declararlo, como hace `lbyte-app`.
-- Nuevo `auto_insert_dev_middleware` y generador `admin_api`.
-
-`lbyte-app` ya depende de estas opciones: **no funciona con la 0.3.6 publicada**.
-
-Antes de publicar:
-
-- [ ] Subir versión como cambio incompatible (0.4.0) y cerrar la sección del CHANGELOG.
-- [ ] Corregir requisitos del README: dice Ruby 3.0+ y pg 1.5; el gemspec exige Ruby >= 4.0 y pg ~> 1.6.
+La 0.3.6 publicada trae un panel sin autenticación en `/pg_multitenant_schemas`; la 0.4.0 lo quita.
 
 ## Publicación
 
-**Un push a `main` que cambie `lib/pg_multitenant_schemas/version.rb` publica en RubyGems.** Lo disparan dos workflows a la vez (`deploy.yml` y `release.yml`), así que uno puede fallar porque el otro ya publicó; conviene dejar uno. No subir la versión ni hacer push a `main` sin confirmarlo con el usuario.
+Un tag `vX.Y.Z` sobre `main` publica en RubyGems con Trusted Publishing (`release.yml`, entorno `release`). Fusionar **no** publica. Pasos en `RELEASE_STEPS.md`. No crear tags sin confirmarlo con el usuario.
 
 ## Cuidados al modificar
 
@@ -71,4 +63,4 @@ Antes de publicar:
 
 ## Documentación
 
-`docs/*.md` detalla cada componente (`docs/index.html` se publica en GitHub Pages). Los `.md` de la raíz sobre entregas y GitHub Actions (`DELIVERY_SUMMARY`, `READY_TO_RELEASE`, `RELEASE_*`, `GITHUB_ACTIONS_*`, `WORKFLOW_FIXES`) son notas históricas de julio de 2026: no tomarlas como estado actual.
+`docs/*.md` detalla cada componente (`docs/index.html` se publica en GitHub Pages). Los `.md` de la raíz sobre entregas y GitHub Actions (`DELIVERY_SUMMARY`, `READY_TO_RELEASE`, `RELEASE_NOTES`, `GITHUB_ACTIONS_*`, `WORKFLOW_FIXES`) son notas históricas de julio de 2026: no tomarlas como estado actual.

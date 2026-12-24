@@ -1,9 +1,9 @@
 # PgMultitenantSchemas
 
 [![Gem Version](https://badge.fury.io/rb/pg_multitenant_schemas.svg)](https://badge.fury.io/rb/pg_multitenant_schemas)
-[![Ruby](https://github.com/yourusername/pg_multitenant_schemas/actions/workflows/main.yml/badge.svg)](https://github.com/yourusername/pg_multitenant_schemas/actions/workflows/main.yml)
+[![Ruby](https://github.com/rubenpazch/pg_multitenant_schemas/actions/workflows/main.yml/badge.svg)](https://github.com/rubenpazch/pg_multitenant_schemas/actions/workflows/main.yml)
 
-A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automatic tenant resolution and schema switching. Compatible with Rails 7+ and Ruby 3.0+, with optimizations for Rails 8, focusing on security, performance, and developer experience.
+A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automatic tenant resolution and schema switching. Compatible with Rails 7+ and Ruby 4.0+, with optimizations for Rails 8, focusing on security, performance, and developer experience.
 
 ## ✨ Features
 
@@ -20,10 +20,24 @@ A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automa
 
 ## Requirements
 
-- Ruby 3.0+
+- Ruby 4.0+
 - Rails 7.0+
 - PostgreSQL 12+
-- **pg gem**: 1.5 or higher
+- **pg gem**: 1.6 or higher
+
+## 🔒 Security
+
+Creating or dropping a tenant needs somebody responsible for it. Without a signed-in
+administrator, the gem refuses:
+
+```ruby
+PgMultitenantSchemas::Lifecycle.authorize(actor: current_admin) do
+  PgMultitenantSchemas::Migrator.setup_tenant("acme")
+end
+```
+
+**If you run 0.3.6, upgrade:** it exposes a tenant dashboard without authentication.
+See [docs/security.md](docs/security.md).
 
 ## Installation
 

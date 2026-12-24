@@ -24,6 +24,7 @@ module PgMultitenantSchemas
   require_relative "pg_multitenant_schemas/version"
   require_relative "pg_multitenant_schemas/errors"
   require_relative "pg_multitenant_schemas/configuration"
+  require_relative "pg_multitenant_schemas/lifecycle"
   require_relative "pg_multitenant_schemas/context"
   require_relative "pg_multitenant_schemas/schema_switcher"
   require_relative "pg_multitenant_schemas/tenant_resolver"

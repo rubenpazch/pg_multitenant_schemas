@@ -6,6 +6,7 @@ This directory contains detailed documentation for each core component of the PG
 
 | Component | Purpose | Documentation |
 |-----------|---------|---------------|
+| **Security** | Who can create and delete tenants, audit, production checklist | [security.md](security.md) |
 | **SchemaSwitcher** | Low-level PostgreSQL schema operations | [schema_switcher.md](schema_switcher.md) |
 | **Context** | Thread-safe tenant context management | [context.md](context.md) |
 | **Migrator** | Automated migration management system | [migrator.md](migrator.md) |

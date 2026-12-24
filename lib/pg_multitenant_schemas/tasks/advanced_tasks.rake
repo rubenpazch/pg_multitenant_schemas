@@ -16,6 +16,7 @@ namespace :tenants do
 
   desc "Setup schemas and run migrations for all existing tenants"
   task setup: :environment do
-    PgMultitenantSchemas::Migrator.setup_all_tenants
+    require_relative "../tenant_task_helpers"
+    TenantTaskHelpers.as_operator { PgMultitenantSchemas::Migrator.setup_all_tenants }
   end
 end
