@@ -81,9 +81,10 @@ module PgMultitenantSchemas
       def create_schema(schema_name)
         raise ArgumentError, "Schema name cannot be empty" if schema_name.nil? || schema_name.strip.empty?
 
-        conn = connection
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        execute_sql(conn, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};")
+        Lifecycle.perform(:create, schema_name) do
+          execute_sql(connection, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};")
+        end
       end
 
       # Drop a PostgreSQL schema
@@ -99,10 +100,11 @@ module PgMultitenantSchemas
       def drop_schema(schema_name, cascade: true)
         raise ArgumentError, "Schema name cannot be empty" if schema_name.nil? || schema_name.strip.empty?
 
-        conn = connection
         cascade_option = cascade ? "CASCADE" : "RESTRICT"
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        execute_sql(conn, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};")
+        Lifecycle.perform(:drop, schema_name) do
+          execute_sql(connection, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};")
+        end
       end
 
       # Check if a schema exists in the database
@@ -117,10 +119,12 @@ module PgMultitenantSchemas
         return false if schema_name.nil? || schema_name.strip.empty?
 
         conn = connection
+        # The name may come from the request host: escape it, never trust it.
+        literal = schema_name.gsub("'", "''")
         result = execute_sql(conn, <<~SQL)
           SELECT EXISTS(
             SELECT 1 FROM information_schema.schemata#{" "}
-            WHERE schema_name = '#{schema_name}'
+            WHERE schema_name = '#{literal}'
           ) AS schema_exists
         SQL
 
@@ -136,8 +140,7 @@ module PgMultitenantSchemas
       #   PgMultitenantSchemas::SchemaSwitcher.current_schema
       #   #=> "tenant_123"
       def current_schema
-        conn = connection
-        result = execute_sql(conn, "SELECT current_schema()")
+        result = execute_sql(connection, "SELECT current_schema()")
         get_result_value(result, 0, 0)
       end
 
@@ -148,8 +151,7 @@ module PgMultitenantSchemas
       #   PgMultitenantSchemas::SchemaSwitcher.list_schemas
       #   #=> ["public", "tenant_123", "tenant_456"]
       def list_schemas
-        conn = connection
-        result = execute_sql(conn, <<~SQL)
+        result = execute_sql(connection, <<~SQL)
           SELECT schema_name FROM information_schema.schemata#{" "}
           ORDER BY schema_name
         SQL

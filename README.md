@@ -1,9 +1,9 @@
 # PgMultitenantSchemas
 
 [![Gem Version](https://badge.fury.io/rb/pg_multitenant_schemas.svg)](https://badge.fury.io/rb/pg_multitenant_schemas)
-[![Ruby](https://github.com/yourusername/pg_multitenant_schemas/actions/workflows/main.yml/badge.svg)](https://github.com/yourusername/pg_multitenant_schemas/actions/workflows/main.yml)
+[![Ruby](https://github.com/rubenpazch/pg_multitenant_schemas/actions/workflows/main.yml/badge.svg)](https://github.com/rubenpazch/pg_multitenant_schemas/actions/workflows/main.yml)
 
-A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automatic tenant resolution and schema switching. Compatible with Rails 7+ and Ruby 3.0+, with optimizations for Rails 8, focusing on security, performance, and developer experience.
+A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automatic tenant resolution and schema switching. Compatible with Rails 7+ and Ruby 4.0+, with optimizations for Rails 8, focusing on security, performance, and developer experience.
 
 ## ✨ Features
 
@@ -20,10 +20,24 @@ A modern Ruby gem that provides PostgreSQL schema-based multitenancy with automa
 
 ## Requirements
 
-- Ruby 3.0+
+- Ruby 4.0+
 - Rails 7.0+
 - PostgreSQL 12+
-- **pg gem**: 1.5 or higher
+- **pg gem**: 1.6 or higher
+
+## 🔒 Security
+
+Creating or dropping a tenant needs somebody responsible for it. Without a signed-in
+administrator, the gem refuses:
+
+```ruby
+PgMultitenantSchemas::Lifecycle.authorize(actor: current_admin) do
+  PgMultitenantSchemas::Migrator.setup_tenant("acme")
+end
+```
+
+**If you run 0.3.6, upgrade:** it exposes a tenant dashboard without authentication.
+See [docs/security.md](docs/security.md).
 
 ## Installation
 
@@ -147,6 +161,34 @@ PgMultitenantSchemas::Migrator.migrate_all
 PgMultitenantSchemas::Migrator.setup_tenant('new_client')
 PgMultitenantSchemas::Migrator.migration_status
 ```
+
+### Managing Tenants (Admin API)
+
+This gem is a **pure library**: it does not ship a UI or mount any routes. Your
+app owns delivery (endpoints, UI, authentication). To scaffold a thin,
+authenticated JSON API for tenant management, run:
+
+```bash
+rails g pg_multitenant_schemas:admin_api        # mounts under /admin
+rails g pg_multitenant_schemas:admin_api --mount-path=backoffice
+```
+
+This generates `app/controllers/admin/tenants_controller.rb` (index/create/destroy,
+delegating to the gem) and adds the routes. The controller ships with a
+**deny-by-default** `authenticate_admin!` hook — implement it with your own admin
+policy (e.g. a Devise JWT scope). All operations run in the `public` schema (the
+tenant registry).
+
+```ruby
+# The generated controller is intentionally thin:
+PgMultitenantSchemas::Migrator.create_tenant_with_schema(name: 'Acme', subdomain: 'acme')
+PgMultitenantSchemas::SchemaSwitcher.list_schemas
+```
+
+> **Separate tenant tables from shared tables.** Tenant-only tables (e.g. a
+> per-tenant `users` table) belong in `db/tenant_migrate` (see
+> `config.tenant_migration_paths`), which runs inside each schema. Keep shared
+> tables — including the `tenants` registry — in `db/migrate` (public schema).
 
 ### Tenant Resolution
 

@@ -27,10 +27,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Set up Ruby 4.0.5
+    - name: Set up Ruby 4.0.10
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: '4.0.5'
+        ruby-version: '4.0.10'
         bundler-cache: true
 
     - name: Setup test database
@@ -55,7 +55,7 @@ jobs:
       uses: EnricoMi/publish-unit-test-result-action@v2
       with:
         files: rspec.xml
-        check_name: RSpec Results - Ruby 4.0.5
+        check_name: RSpec Results - Ruby 4.0.10
 
   lint:
     runs-on: ubuntu-latest
@@ -63,10 +63,10 @@ jobs:
     steps:
     - uses: actions/checkout@v4
 
-    - name: Set up Ruby 4.0.5
+    - name: Set up Ruby 4.0.10
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: '4.0.5'
+        ruby-version: '4.0.10'
         bundler-cache: true
 
     - name: Check Ruby syntax
