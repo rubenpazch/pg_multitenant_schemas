@@ -81,9 +81,10 @@ module PgMultitenantSchemas
       def create_schema(schema_name)
         raise ArgumentError, "Schema name cannot be empty" if schema_name.nil? || schema_name.strip.empty?
 
-        conn = connection
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        Lifecycle.perform(:create, schema_name) { execute_sql(conn, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};") }
+        Lifecycle.perform(:create, schema_name) do
+          execute_sql(connection, "CREATE SCHEMA IF NOT EXISTS #{quoted_schema};")
+        end
       end
 
       # Drop a PostgreSQL schema
@@ -99,10 +100,11 @@ module PgMultitenantSchemas
       def drop_schema(schema_name, cascade: true)
         raise ArgumentError, "Schema name cannot be empty" if schema_name.nil? || schema_name.strip.empty?
 
-        conn = connection
         cascade_option = cascade ? "CASCADE" : "RESTRICT"
         quoted_schema = "\"#{schema_name.gsub('"', '""')}\""
-        Lifecycle.perform(:drop, schema_name) { execute_sql(conn, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};") }
+        Lifecycle.perform(:drop, schema_name) do
+          execute_sql(connection, "DROP SCHEMA IF EXISTS #{quoted_schema} #{cascade_option};")
+        end
       end
 
       # Check if a schema exists in the database
