@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 💥 **Breaking Changes**
+
+- **Removed the bundled admin UI engine.** The gem is now a pure library: it no
+  longer mounts `/pg_multitenant_schemas` or ships an HTML tenant dashboard.
+  Delivery (UI + HTTP endpoints) is a host-app responsibility. Removed config
+  options `auto_mount_ui`, `ui_authenticator`, and `ui_unauthenticated_redirect`.
+  - **Migration path**: run `rails g pg_multitenant_schemas:admin_api` to scaffold
+    an authenticated `Admin::TenantsController`, or call the Ruby API directly
+    (`PgMultitenantSchemas::Migrator`, `SchemaSwitcher`, `Context`).
+
+### ✨ **New Features**
+
+- **NEW: `admin_api` generator** — `rails g pg_multitenant_schemas:admin_api`
+  scaffolds a thin, authenticated JSON API (`Admin::TenantsController` + routes)
+  for tenant lifecycle (index/create/destroy), delegating to the gem. Accepts
+  `--mount-path` to customize the namespace.
+- **NEW: Separate tenant migration path** — `config.tenant_migration_paths`
+  (default `["db/tenant_migrate"]`) lets tenant-only tables (e.g. `users`) run
+  inside each schema while `db/migrate` stays reserved for shared/public tables.
+- **NEW: `config.auto_insert_dev_middleware`** — set to `false` when the host app
+  already manages its own session/cookie middleware (avoids a duplicate session
+  store in development).
+
 ## [0.3.2] - 2026-07-17
 
 ### 🔧 **Fixes**

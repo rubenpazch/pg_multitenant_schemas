@@ -109,36 +109,32 @@ module PgMultitenantSchemas
       end
 
       def find_migration_context
-        if ActiveRecord::Base.respond_to?(:migration_context)
-          # Rails 8+: Try base migration context first
-          ActiveRecord::Base.migration_context
-        elsif ActiveRecord::Base.connection.respond_to?(:migration_context)
-          # Rails 7: Use connection migration context
-          ActiveRecord::Base.connection.migration_context
-        elsif defined?(ActiveRecord::MigrationContext)
-          # Fallback: Create a new migration context with default paths
-          create_fallback_migration_context
-        end
+        return unless defined?(ActiveRecord::MigrationContext)
+
+        # Tenant migrations always run from the configured tenant paths so that
+        # db/migrate can stay reserved for shared/public tables.
+        ActiveRecord::MigrationContext.new(tenant_migration_paths)
       end
 
       def create_fallback_migration_context
-        paths = if defined?(::Rails) && ::Rails.application
-                  ::Rails.application.paths["db/migrate"].expanded
-                else
-                  ["db/migrate"]
-                end
-        ActiveRecord::MigrationContext.new(paths)
+        ActiveRecord::MigrationContext.new(tenant_migration_paths)
+      end
+
+      def tenant_migration_paths
+        configured = Array(PgMultitenantSchemas.configuration.tenant_migration_paths)
+        if defined?(::Rails) && ::Rails.application
+          configured.map { |path| ::Rails.root.join(path).to_s }
+        else
+          configured
+        end
       end
 
       def migration_paths
         migration_context_obj = migration_context
         if migration_context_obj.respond_to?(:migrations_paths)
           migration_context_obj.migrations_paths
-        elsif defined?(::Rails) && ::Rails.application
-          # Fallback to default Rails migration paths
-          ::Rails.application.paths["db/migrate"].expanded
         else
-          ["db/migrate"]
+          tenant_migration_paths
         end
       end
     end

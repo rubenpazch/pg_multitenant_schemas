@@ -34,7 +34,6 @@ module PgMultitenantSchemas
     require_relative "pg_multitenant_schemas/rails/controller_concern"
     require_relative "pg_multitenant_schemas/rails/model_concern"
     require_relative "pg_multitenant_schemas/rails/railtie"
-    require_relative "pg_multitenant_schemas/ui/engine"
   end
 
   class << self

@@ -261,7 +261,7 @@ RSpec.describe PgMultitenantSchemas::Migrator do
 
       allow(described_class).to receive(:switch_to_schema)
       allow(described_class).to receive_messages(current_schema: "public", migration_paths: ["/path/to/migrations"])
-      allow(ActiveRecord::Base).to receive(:connection).and_return(double(migration_context: mock_migration_context))
+      allow(described_class).to receive(:migration_context).and_return(mock_migration_context)
       allow(mock_migration_context).to receive(:rollback)
 
       expect(mock_migration_context).to receive(:rollback)
@@ -277,7 +277,7 @@ RSpec.describe PgMultitenantSchemas::Migrator do
 
       allow(described_class).to receive(:switch_to_schema)
       allow(described_class).to receive_messages(current_schema: "public", migration_paths: ["/path/to/migrations"])
-      allow(ActiveRecord::Base).to receive(:connection).and_return(double(migration_context: mock_migration_context))
+      allow(described_class).to receive(:migration_context).and_return(mock_migration_context)
       allow(mock_migration_context).to receive(:rollback)
 
       expect(described_class).to receive(:switch_to_schema).with(schema_name).ordered
@@ -295,7 +295,7 @@ RSpec.describe PgMultitenantSchemas::Migrator do
       allow(described_class).to receive(:switch_to_schema)
       allow(described_class).to receive_messages(current_schema: original_schema,
                                                  migration_paths: ["/path/to/migrations"])
-      allow(ActiveRecord::Base).to receive(:connection).and_return(double(migration_context: mock_migration_context))
+      allow(described_class).to receive(:migration_context).and_return(mock_migration_context)
       allow(mock_migration_context).to receive(:rollback)
 
       expect(described_class).to receive(:switch_to_schema).with(original_schema)
@@ -311,7 +311,7 @@ RSpec.describe PgMultitenantSchemas::Migrator do
 
         allow(described_class).to receive(:switch_to_schema)
         allow(described_class).to receive_messages(current_schema: "public", migration_paths: ["/path/to/migrations"])
-        allow(ActiveRecord::Base).to receive(:connection).and_return(double(migration_context: mock_migration_context))
+        allow(described_class).to receive(:migration_context).and_return(mock_migration_context)
         allow(mock_migration_context).to receive(:rollback).and_raise(StandardError, "Rollback failed")
 
         expect do
@@ -328,7 +328,7 @@ RSpec.describe PgMultitenantSchemas::Migrator do
         allow(described_class).to receive(:switch_to_schema)
         allow(described_class).to receive_messages(current_schema: original_schema,
                                                    migration_paths: ["/path/to/migrations"])
-        allow(ActiveRecord::Base).to receive(:connection).and_return(double(migration_context: mock_migration_context))
+        allow(described_class).to receive(:migration_context).and_return(mock_migration_context)
         allow(mock_migration_context).to receive(:rollback).and_raise(StandardError, "Rollback failed")
 
         expect(described_class).to receive(:switch_to_schema).with(original_schema)
@@ -337,6 +337,44 @@ RSpec.describe PgMultitenantSchemas::Migrator do
           described_class.rollback_tenant(schema_name, steps: steps, verbose: false)
         end.to raise_error(StandardError)
       end
+    end
+  end
+
+  describe ".tenant_migration_paths" do
+    after { PgMultitenantSchemas.configuration.tenant_migration_paths = ["db/tenant_migrate"] }
+
+    context "without Rails" do
+      it "returns the configured paths verbatim" do
+        hide_const("Rails") if defined?(Rails)
+        PgMultitenantSchemas.configuration.tenant_migration_paths = ["db/tenant_migrate"]
+
+        expect(described_class.send(:tenant_migration_paths)).to eq(["db/tenant_migrate"])
+      end
+    end
+
+    context "with Rails" do
+      it "expands the configured paths against Rails.root" do
+        stub_const("Rails", double("Rails", application: double("App"), root: Pathname.new("/app")))
+        PgMultitenantSchemas.configuration.tenant_migration_paths = ["db/tenant_migrate"]
+
+        expect(described_class.send(:tenant_migration_paths)).to eq(["/app/db/tenant_migrate"])
+      end
+
+      it "honors a custom configured path" do
+        stub_const("Rails", double("Rails", application: double("App"), root: Pathname.new("/app")))
+        PgMultitenantSchemas.configuration.tenant_migration_paths = ["db/custom_migrate"]
+
+        expect(described_class.send(:tenant_migration_paths)).to eq(["/app/db/custom_migrate"])
+      end
+    end
+  end
+
+  describe ".migration_paths" do
+    it "falls back to tenant_migration_paths when the context has no migrations_paths" do
+      allow(described_class).to receive(:migration_context).and_return(Object.new)
+      allow(described_class).to receive(:tenant_migration_paths).and_return(["/app/db/tenant_migrate"])
+
+      expect(described_class.send(:migration_paths)).to eq(["/app/db/tenant_migrate"])
     end
   end
 end
