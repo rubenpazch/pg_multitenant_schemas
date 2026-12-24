@@ -140,8 +140,7 @@ module PgMultitenantSchemas
       #   PgMultitenantSchemas::SchemaSwitcher.current_schema
       #   #=> "tenant_123"
       def current_schema
-        conn = connection
-        result = execute_sql(conn, "SELECT current_schema()")
+        result = execute_sql(connection, "SELECT current_schema()")
         get_result_value(result, 0, 0)
       end
 
@@ -152,8 +151,7 @@ module PgMultitenantSchemas
       #   PgMultitenantSchemas::SchemaSwitcher.list_schemas
       #   #=> ["public", "tenant_123", "tenant_456"]
       def list_schemas
-        conn = connection
-        result = execute_sql(conn, <<~SQL)
+        result = execute_sql(connection, <<~SQL)
           SELECT schema_name FROM information_schema.schemata#{" "}
           ORDER BY schema_name
         SQL
