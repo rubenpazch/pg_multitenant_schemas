@@ -10,12 +10,12 @@ Estado revisado el 2026-12-24: versión 0.3.6 publicada; lo pendiente de publica
 
 | Proyecto (carpetas hermanas) | Papel | Uso de la gema |
 | --- | --- | --- |
-| `lbyte-app` | API de datos: usuarios y permisos dentro de cada tenant | `path: "../pg_multitenant_schemas"`; crea, migra y cambia de schema |
-| `lbyte-platform` | API de control: super-admins y registro de tenants | La tiene en el Gemfile, pero no cambia de schema: pide a `lbyte-app` que lo cree |
+| `lbyte-app` | API de datos: usuarios y permisos dentro de cada tenant | Desde la rama `feat/saas-base` en GitHub; crea, migra y cambia de schema |
+| `lbyte-platform` | API de control: super-admins y registro de tenants | No la usa: pide a `lbyte-app` que lo cree |
 | `single-spa-microfrontends` | Interfaz web | No la usa directamente; habla con las dos APIs |
 | `lbyte-security` | App anterior (2025) | Su lock sigue en 0.2.3 con Ruby 3.4.3; esta versión exige Ruby >= 4.0 |
 
-Como las apps la cargan por `path:`, **un cambio aquí las afecta al reiniciarlas**, sin publicar nada. El mapa completo, con puertos y contratos, está en `../single-spa-microfrontends/CLAUDE.md`.
+Para que un cambio llegue a `lbyte-app`: push de la rama y `bundle update pg_multitenant_schemas` allí. El mapa completo, con puertos y contratos, está en `../single-spa-microfrontends/CLAUDE.md`.
 
 ## Mapa del código (`lib/pg_multitenant_schemas/`)
 
@@ -64,7 +64,7 @@ Antes de publicar:
 
 - Los nombres de schema pueden venir del host: todo SQL nuevo en `SchemaSwitcher` debe escaparlos.
 - El `search_path` queda **solo** con el schema del tenant, sin `public`: tablas compartidas y extensiones instaladas en `public` no se ven desde un tenant.
-- El tenant se resuelve en un `before_action`. Todo lo que corre **antes o después** (middleware, callbacks con `prepend`) consulta `public`. Afecta a Devise y a la revocación de JWT.
+- El tenant se resuelve en un `before_action`. Todo lo que corre **antes o después** (middleware, callbacks con `prepend`) consulta `public`. Afecta a Devise y a la revocación de JWT: con esos casos, resolver el tenant en un middleware anterior a Warden.
 - `reset_tenant_context` es un `after_action`: no corre si la acción lanza una excepción, y la conexión conserva el `search_path`.
 - `Migrator.setup_all_tenants` y `create_tenant_with_schema` usan la constante `Tenant` directamente e ignoran `tenant_model_class`.
 - La cookie/sesión `pg_multitenant_selected_schema` solo elige schema en desarrollo.
