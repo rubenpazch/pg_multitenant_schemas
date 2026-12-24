@@ -371,8 +371,8 @@ RSpec.describe PgMultitenantSchemas::Migrator do
 
   describe ".migration_paths" do
     it "falls back to tenant_migration_paths when the context has no migrations_paths" do
-      allow(described_class).to receive(:migration_context).and_return(Object.new)
-      allow(described_class).to receive(:tenant_migration_paths).and_return(["/app/db/tenant_migrate"])
+      allow(described_class).to receive_messages(migration_context: Object.new,
+                                                 tenant_migration_paths: ["/app/db/tenant_migrate"])
 
       expect(described_class.send(:migration_paths)).to eq(["/app/db/tenant_migrate"])
     end

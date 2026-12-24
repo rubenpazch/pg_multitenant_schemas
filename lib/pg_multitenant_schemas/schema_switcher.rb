@@ -117,10 +117,12 @@ module PgMultitenantSchemas
         return false if schema_name.nil? || schema_name.strip.empty?
 
         conn = connection
+        # The name may come from the request host: escape it, never trust it.
+        literal = schema_name.gsub("'", "''")
         result = execute_sql(conn, <<~SQL)
           SELECT EXISTS(
             SELECT 1 FROM information_schema.schemata#{" "}
-            WHERE schema_name = '#{schema_name}'
+            WHERE schema_name = '#{literal}'
           ) AS schema_exists
         SQL
 

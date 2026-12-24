@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Migration path**: run `rails g pg_multitenant_schemas:admin_api` to scaffold
     an authenticated `Admin::TenantsController`, or call the Ruby API directly
     (`PgMultitenantSchemas::Migrator`, `SchemaSwitcher`, `Context`).
+- **Tenant migrations no longer run from `db/migrate` by default** but from
+  `db/tenant_migrate`. To keep the old behaviour, set
+  `config.tenant_migration_paths = ["db/migrate"]`.
 
 ### ✨ **New Features**
 
@@ -29,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **NEW: `config.auto_insert_dev_middleware`** — set to `false` when the host app
   already manages its own session/cookie middleware (avoids a duplicate session
   store in development).
+
+### 🔒 **Security**
+
+- `SchemaSwitcher.schema_exists?` now escapes the schema name. It was interpolated
+  as is, and the name can come from the request host.
 
 ## [0.3.2] - 2026-07-17
 

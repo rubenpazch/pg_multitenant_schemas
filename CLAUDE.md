@@ -4,7 +4,7 @@ Gema Ruby de multitenancy para Rails: **un schema de PostgreSQL por tenant**, el
 
 > Repo **público** y gema publicada en RubyGems. No escribir aquí secretos ni detalles de las apps privadas que la usan.
 
-Estado revisado el 2026-12-24: versión 0.3.6 publicada; en `main` local hay cambios sin commit (ver «Trabajo en curso»).
+Estado revisado el 2026-12-24: versión 0.3.6 publicada; lo pendiente de publicar está en la rama `feat/saas-base` (ver «Trabajo en curso»).
 
 ## Dónde encaja
 
@@ -41,20 +41,18 @@ bundle exec rubocop
 
 `.rspec` excluye `:integration`, y casi todo lo demás usa dobles. Si tocas SQL, `search_path` o migraciones, corre **las dos**. Después corre también los specs de `../lbyte-app`, que la prueban dentro de Rails.
 
-## Trabajo en curso (sin commit)
+## Trabajo en curso (rama `feat/saas-base`)
 
 Está en `[Unreleased]` del CHANGELOG:
 
 - Se elimina el motor de interfaz (`ui/`) y sus opciones. **Rompe compatibilidad.**
-- Nuevo `tenant_migration_paths`, por defecto `["db/tenant_migrate"]`. **También rompe compatibilidad**, aunque el CHANGELOG lo lista solo como novedad: antes los tenants migraban desde `db/migrate`. Una app que quiera lo anterior debe declararlo, como hace `lbyte-app`.
+- Nuevo `tenant_migration_paths`, por defecto `["db/tenant_migrate"]`. **También rompe compatibilidad**: antes los tenants migraban desde `db/migrate`. Una app que quiera lo anterior debe declararlo, como hace `lbyte-app`.
 - Nuevo `auto_insert_dev_middleware` y generador `admin_api`.
 
 `lbyte-app` ya depende de estas opciones: **no funciona con la 0.3.6 publicada**.
 
 Antes de publicar:
 
-- [ ] 2 avisos de RuboCop en `spec/migrator_spec.rb:374` (`rubocop -a`); el CI de `main` los rechaza.
-- [ ] `git add` de los archivos nuevos: el gemspec arma la gema con `git ls-files`, y un archivo sin agregar **no se empaqueta**.
 - [ ] Subir versión como cambio incompatible (0.4.0) y cerrar la sección del CHANGELOG.
 - [ ] Corregir requisitos del README: dice Ruby 3.0+ y pg 1.5; el gemspec exige Ruby >= 4.0 y pg ~> 1.6.
 
@@ -64,7 +62,7 @@ Antes de publicar:
 
 ## Cuidados al modificar
 
-- `SchemaSwitcher.schema_exists?` interpola el nombre en el SQL sin escaparlo, y el nombre puede venir del host. Pendiente: usar `quote`. Mientras tanto, validar el subdominio antes (`/\A[a-z0-9_]+\z/`).
+- Los nombres de schema pueden venir del host: todo SQL nuevo en `SchemaSwitcher` debe escaparlos.
 - El `search_path` queda **solo** con el schema del tenant, sin `public`: tablas compartidas y extensiones instaladas en `public` no se ven desde un tenant.
 - El tenant se resuelve en un `before_action`. Todo lo que corre **antes o después** (middleware, callbacks con `prepend`) consulta `public`. Afecta a Devise y a la revocación de JWT.
 - `reset_tenant_context` es un `after_action`: no corre si la acción lanza una excepción, y la conexión conserva el `search_path`.
