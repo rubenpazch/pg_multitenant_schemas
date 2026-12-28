@@ -4,18 +4,18 @@ Gema Ruby de multitenancy para Rails: **un schema de PostgreSQL por tenant**, el
 
 > Repo **público** y gema publicada en RubyGems. No escribir aquí secretos ni detalles de las apps privadas que la usan.
 
-Estado revisado el 2026-12-24: versión 0.3.6 publicada; 0.4.0 lista en la rama `feat/saas-base`.
+Estado revisado el 2026-12-27: versión 0.4.0 publicada.
 
 ## Dónde encaja
 
 | Proyecto (carpetas hermanas) | Papel | Uso de la gema |
 | --- | --- | --- |
-| `lbyte-app` | API de datos: usuarios y permisos dentro de cada tenant | Desde la rama `feat/saas-base` en GitHub; crea, migra y cambia de schema |
-| `lbyte-platform` | API de control: super-admins y registro de tenants | No la usa: pide a `lbyte-app` que lo cree |
-| `single-spa-microfrontends` | Interfaz web | No la usa directamente; habla con las dos APIs |
+| `saas-app-api` | API de datos: usuarios y permisos dentro de cada tenant | Desde RubyGems; crea, migra y cambia de schema |
+| `saas-admin-api` | API de control: super-admins y registro de tenants | No la usa: pide a `saas-app-api` que lo cree |
+| `saas-ui` | Interfaz web | No la usa directamente; habla con las dos APIs |
 | `lbyte-security` | App anterior (2025) | Su lock sigue en 0.2.3 con Ruby 3.4.3; esta versión exige Ruby >= 4.0 |
 
-Para que un cambio llegue a `lbyte-app`: push de la rama y `bundle update pg_multitenant_schemas` allí. El mapa completo, con puertos y contratos, está en `../single-spa-microfrontends/CLAUDE.md`.
+Para que un cambio llegue a `saas-app-api`: publicar una versión (`RELEASE_STEPS.md`) y `bundle update pg_multitenant_schemas` allí. El mapa completo, con puertos y contratos, está en `../saas-ui/CLAUDE.md`.
 
 ## Mapa del código (`lib/pg_multitenant_schemas/`)
 
@@ -40,13 +40,13 @@ bundle exec rspec --tag integration   # 21 pruebas contra PostgreSQL real (base 
 bundle exec rubocop
 ```
 
-`.rspec` excluye `:integration`, y casi todo lo demás usa dobles. Si tocas SQL, `search_path` o migraciones, corre **las dos**. Después corre también los specs de `../lbyte-app`, que la prueban dentro de Rails.
+`.rspec` excluye `:integration`, y casi todo lo demás usa dobles. Si tocas SQL, `search_path` o migraciones, corre **las dos**. Después corre también los specs de `../saas-app-api`, que la prueban dentro de Rails.
 
 ## Seguridad del ciclo de vida
 
 Crear, borrar o revertir un tenant exige `Lifecycle.authorize(actor:)`; sin responsable, la gema lo niega. Toda vía nueva que cree o borre schemas debe pasar por `Lifecycle.perform`. Los specs corren con un actor; usa la etiqueta `:unauthorized` para probar sin él. Detalle: `docs/security.md`.
 
-La 0.3.6 publicada trae un panel sin autenticación en `/pg_multitenant_schemas`; la 0.4.0 lo quita.
+La 0.3.6 traía un panel sin autenticación en `/pg_multitenant_schemas`; la 0.4.0 lo quitó.
 
 ## Publicación
 
