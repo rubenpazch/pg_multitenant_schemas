@@ -68,10 +68,15 @@ module PgMultitenantSchemas
       # Handle schema operation errors
       def handle_schema_error(error, operation)
         ::Rails.logger.error "PgMultitenantSchemas: Failed to #{operation} schema '#{subdomain}': #{error.message}"
-        raise error unless development_fallback_enabled?
+        raise error if security_error?(error) || !development_fallback_enabled?
       end
 
       # Check if development fallback is enabled
+      # Never forgiven, not even by the development fallback.
+      def security_error?(error)
+        [UnauthorizedLifecycleError, InvalidSchemaNameError, ProtectedSchemaError].any? { |type| error.is_a?(type) }
+      end
+
       def development_fallback_enabled?
         PgMultitenantSchemas.configuration.development_fallback && ::Rails.env.development?
       end

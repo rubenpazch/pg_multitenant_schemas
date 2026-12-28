@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
                      "schema-based multitenancy with automatic tenant resolution, " \
                      "secure isolation, and high performance. Built for Rails 8+ and " \
                      "Ruby 4.0+, tested with latest stable versions. Features comprehensive " \
-                     "test coverage (217 tests, 100% passing), complete YARD " \
+                     "test coverage, complete YARD " \
                      "documentation, and interactive HTML documentation site. Perfect " \
                      "for modern SaaS applications with database-level isolation."
   spec.homepage = "https://github.com/rubenpazch/pg_multitenant_schemas"
@@ -28,11 +28,13 @@ Gem::Specification.new do |spec|
   spec.metadata["bug_tracker_uri"] = "#{spec.homepage}/issues"
   spec.metadata["github_repo"] = "ssh://git@github.com/rubenpazch/pg_multitenant_schemas.git"
 
+  spec.metadata["rubygems_mfa_required"] = "true"
+
   # Specify which files should be added to the gem when it is released.
   spec.files = Dir.chdir(__dir__) do
     `git ls-files -z`.split("\x0").reject do |f|
       (File.expand_path(f) == __FILE__) ||
-        f.start_with?(*%w[bin/ test/ spec/ features/ .git .circleci appveyor Gemfile]) ||
+        f.start_with?(*%w[bin/ test/ spec/ features/ .git .circleci appveyor Gemfile .agent CLAUDE]) ||
         f.end_with?(".gem")
     end
   end

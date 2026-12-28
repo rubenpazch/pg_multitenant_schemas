@@ -3,6 +3,11 @@
 # Tenant task helper methods
 module TenantTaskHelpers
   class << self
+    # Whoever runs a task already has a shell on the server: name them.
+    def as_operator(&)
+      PgMultitenantSchemas::Lifecycle.authorize(actor: "rake:#{ENV.fetch("USER", "unknown")}", &)
+    end
+
     def list_tenant_schemas
       puts "📋 Available tenant schemas:"
 
@@ -33,7 +38,7 @@ module TenantTaskHelpers
         exit 1
       end
 
-      PgMultitenantSchemas::Migrator.setup_tenant(schema_name)
+      as_operator { PgMultitenantSchemas::Migrator.setup_tenant(schema_name) }
     end
 
     def create_tenant_with_attributes(attributes_json)
@@ -44,7 +49,7 @@ module TenantTaskHelpers
 
       begin
         attributes = JSON.parse(attributes_json)
-        tenant = PgMultitenantSchemas::Migrator.create_tenant_with_schema(attributes)
+        tenant = as_operator { PgMultitenantSchemas::Migrator.create_tenant_with_schema(attributes) }
         puts "🎉 Created tenant: #{tenant.subdomain}"
       rescue JSON::ParserError
         puts "❌ Invalid JSON format"
@@ -76,7 +81,7 @@ module TenantTaskHelpers
         exit 1
       end
 
-      PgMultitenantSchemas::Migrator.rollback_tenant(schema_name, steps: steps)
+      as_operator { PgMultitenantSchemas::Migrator.rollback_tenant(schema_name, steps: steps) }
     end
 
     private
@@ -91,7 +96,7 @@ module TenantTaskHelpers
       end
 
       begin
-        PgMultitenantSchemas::SchemaSwitcher.drop_schema(schema_name)
+        as_operator { PgMultitenantSchemas::SchemaSwitcher.drop_schema(schema_name) }
         puts "✅ Dropped schema: #{schema_name}"
       rescue StandardError => e
         puts "❌ Error dropping schema #{schema_name}: #{e.message}"

@@ -1,3 +1,5 @@
+> **Outdated.** Releases no longer use an API key. See [RELEASE_STEPS.md](RELEASE_STEPS.md).
+
 # GitHub Actions CI/CD Setup Guide
 
 > 🚀 Automated deployment workflows for `pg_multitenant_schemas` gem

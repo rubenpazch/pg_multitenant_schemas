@@ -1,3 +1,5 @@
+> **Outdated.** Releases no longer use an API key. See [RELEASE_STEPS.md](RELEASE_STEPS.md).
+
 # ✅ GitHub Actions Setup Complete
 
 ## 🎯 What Was Created

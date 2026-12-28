@@ -7,7 +7,8 @@ module PgMultitenantSchemas
   class Configuration
     attr_accessor :tenant_model_class, :default_schema, :development_fallback,
                   :excluded_subdomains, :common_tlds, :auto_create_schemas,
-                  :connection_class, :logger
+                  :connection_class, :logger, :tenant_migration_paths,
+                  :auto_insert_dev_middleware
 
     def initialize
       @tenant_model_class = "Tenant"
@@ -24,6 +25,12 @@ module PgMultitenantSchemas
       @auto_create_schemas = true
       @connection_class = "ApplicationRecord"
       @logger = defined?(::Rails) && ::Rails.respond_to?(:logger) ? ::Rails.logger : nil
+      # Migration paths run inside each tenant schema (kept separate from db/migrate,
+      # which holds shared/public tables like the tenants registry).
+      @tenant_migration_paths = ["db/tenant_migrate"]
+      # When false, the gem does not insert its own cookie/session/flash middleware
+      # in development (use when the host app already manages session middleware).
+      @auto_insert_dev_middleware = true
     end
 
     def tenant_model

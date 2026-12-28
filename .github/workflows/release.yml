@@ -1,102 +1,51 @@
-name: Release to RubyGems
+name: Publish to RubyGems
 
+# Trusted Publishing: RubyGems trusts this repo, this file and the `release`
+# environment, and hands out a token that lives for minutes. There is no API key
+# to steal. How to release: RELEASE_STEPS.md
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'lib/pg_multitenant_schemas/version.rb'
+    tags: ["v*"]
 
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    if: github.repository == 'rubenpazch/pg_multitenant_schemas'
-    
+    environment: release
+    permissions:
+      contents: write # GitHub release
+      id-token: write # Trusted Publishing
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pg_multitenant_test
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        ports: ["5432:5432"]
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-          
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+          persist-credentials: false
+      - name: The tag is on main and matches the version
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/.*VERSION = "\(.*\)"/\1/p' lib/pg_multitenant_schemas/version.rb)"
+      - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '4.0.5'
           bundler-cache: true
-          
-      - name: Get version
-        id: version
-        run: |
-          VERSION=$(ruby -r./lib/pg_multitenant_schemas/version -e "puts PgMultitenantSchemas::VERSION")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "tag=v$VERSION" >> $GITHUB_OUTPUT
-          
-      - name: Check if tag exists
-        id: tag_check
-        run: |
-          if git rev-parse "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-          fi
-          
-      - name: Build gem
-        if: steps.tag_check.outputs.exists == 'false'
-        run: |
-          gem build pg_multitenant_schemas.gemspec
-          ls -la *.gem
-          
-      - name: Create release notes
-        if: steps.tag_check.outputs.exists == 'false'
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          echo "# Release $VERSION" > release_notes.md
-          echo "" >> release_notes.md
-          
-          # Extract changelog section for this version
-          if grep -q "## \[$VERSION\]" CHANGELOG.md; then
-            awk "/^## \[$VERSION\]/{flag=1; next} /^## \[/{flag=0} flag && !/^$/" CHANGELOG.md >> release_notes.md
-          else
-            echo "Release version $VERSION" >> release_notes.md
-          fi
-          
-      - name: Create Git tag
-        if: steps.tag_check.outputs.exists == 'false'
-        run: |
-          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.version }}"
-          git push origin "${{ steps.version.outputs.tag }}"
-          
-      - name: Create GitHub Release
-        if: steps.tag_check.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: Release ${{ steps.version.outputs.version }}
-          body_path: release_notes.md
-          files: pg_multitenant_schemas-${{ steps.version.outputs.version }}.gem
-          draft: false
-          prerelease: false
+      - run: bundle exec rubocop
+      - run: bundle exec rspec
+      - run: bundle exec rspec --tag integration
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
-      - name: Clear any existing credentials
-        if: steps.tag_check.outputs.exists == 'false'
-        run: |
-          rm -f ~/.gem/credentials
-          rm -f ~/.gem/credentials.lock
-          
-      - name: Publish to RubyGems
-        if: steps.tag_check.outputs.exists == 'false'
-        run: |
-          gem push pg_multitenant_schemas-${{ steps.version.outputs.version }}.gem \
-            --host https://rubygems.org
+          PG_PASSWORD: postgres
+      - uses: rubygems/release-gem@v1
+      - name: GitHub release with the changelog of this version
         env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" pkg/*.gem

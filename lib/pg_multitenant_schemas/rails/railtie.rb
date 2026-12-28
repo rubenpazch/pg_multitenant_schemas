@@ -15,7 +15,7 @@ module PgMultitenantSchemas
       initializer "pg_multitenant_schemas.middleware" do |app|
         # Add cookies middleware for API-only apps in development
         # Needed for cookie-based schema switching between dashboard and main app
-        if ::Rails.env.development?
+        if ::Rails.env.development? && PgMultitenantSchemas.configuration.auto_insert_dev_middleware
           # Insert cookies middleware at the beginning
           app.config.middleware.insert_before 0, ActionDispatch::Cookies
           # Session store for reading cookies properly
@@ -33,12 +33,6 @@ module PgMultitenantSchemas
         end
       end
 
-      initializer "pg_multitenant_schemas.ui.routes" do |app|
-        app.routes.append do
-          mount PgMultitenantSchemas::UI::Engine, at: "/pg_multitenant_schemas"
-        end
-      end
-
       # Add rake tasks
       rake_tasks do
         # Load all task files
@@ -51,6 +45,7 @@ module PgMultitenantSchemas
       generators do
         require_relative "generators/install_generator"
         require_relative "generators/tenant_migration_generator"
+        require_relative "generators/admin_api_generator"
       end
     end
   end

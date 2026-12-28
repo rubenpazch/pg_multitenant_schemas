@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.4.0] - 2026-12-24
+
+> **Security release.** 0.3.6 mounted a tenant dashboard at
+> `/pg_multitenant_schemas` in every environment and without authentication:
+> anyone who could reach the app could list, create and delete tenants. Upgrade,
+> or block that path until you do.
+
+### 💥 **Breaking Changes**
+
+- **Removed the bundled admin UI engine.** The gem is now a pure library: it no
+  longer mounts `/pg_multitenant_schemas` or ships an HTML tenant dashboard.
+  Delivery (UI + HTTP endpoints) is a host-app responsibility.
+  - **Migration path**: run `rails g pg_multitenant_schemas:admin_api` to scaffold
+    an authenticated `Admin::TenantsController`, or call the Ruby API directly
+    (`PgMultitenantSchemas::Migrator`, `SchemaSwitcher`, `Context`).
+- **Creating, dropping and rolling back tenants needs an actor.** Outside of
+  `PgMultitenantSchemas::Lifecycle.authorize(actor: current_admin) { ... }` they
+  raise `UnauthorizedLifecycleError`. Rake tasks already do it.
+- **System and reserved names are rejected** (`public`, `pg_*`,
+  `information_schema`, `excluded_subdomains`), and so are names over 63 bytes.
+- **Tenant migrations no longer run from `db/migrate` by default** but from
+  `db/tenant_migrate`. To keep the old behaviour, set
+  `config.tenant_migration_paths = ["db/migrate"]`.
+
+### ✨ **New Features**
+
+- **NEW: `admin_api` generator** — `rails g pg_multitenant_schemas:admin_api`
+  scaffolds a thin, authenticated JSON API (`Admin::TenantsController` + routes)
+  for tenant lifecycle (index/create/destroy), delegating to the gem. Accepts
+  `--mount-path` to customize the namespace.
+- **NEW: Separate tenant migration path** — `config.tenant_migration_paths`
+  (default `["db/tenant_migrate"]`) lets tenant-only tables (e.g. `users`) run
+  inside each schema while `db/migrate` stays reserved for shared/public tables.
+- **NEW: `config.auto_insert_dev_middleware`** — set to `false` when the host app
+  already manages its own session/cookie middleware (avoids a duplicate session
+  store in development).
+
+### 🔒 **Security**
+
+- Tenant operations are logged and published as `ActiveSupport::Notifications`
+  events, including denied attempts. See `docs/security.md`.
+- Releases use RubyGems Trusted Publishing: no long-lived API key.
+- `SchemaSwitcher.schema_exists?` now escapes the schema name. It was interpolated
+  as is, and the name can come from the request host.
+
 ## [0.3.2] - 2026-07-17
 
 ### 🔧 **Fixes**

@@ -1,3 +1,5 @@
+> **Outdated.** Releases no longer use an API key. See [RELEASE_STEPS.md](RELEASE_STEPS.md).
+
 # 🚀 PgMultitenantSchemas v0.3.0 - Ready for Release!
 
 **Status:** ✅ ALL WORK COMPLETE - READY TO PUSH & RELEASE

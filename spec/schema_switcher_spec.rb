@@ -36,4 +36,12 @@ RSpec.describe PgMultitenantSchemas::SchemaSwitcher do
     expect(conn).to receive(:execute).with('DROP SCHEMA IF EXISTS "old_tenant" CASCADE;')
     described_class.drop_schema("old_tenant")
   end
+
+  it "escapes the name when it checks whether a schema exists" do
+    allow(conn).to receive(:execute).and_return([["f"]])
+
+    described_class.schema_exists?("x' OR '1'='1")
+
+    expect(conn).to have_received(:execute).with(include("schema_name = 'x'' OR ''1''=''1'"))
+  end
 end

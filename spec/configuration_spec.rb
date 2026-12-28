@@ -13,6 +13,28 @@ RSpec.describe PgMultitenantSchemas::Configuration do
       expect(config.auto_create_schemas).to be true
       expect(config.logger).to be_nil
     end
+
+    it "defaults tenant_migration_paths to db/tenant_migrate" do
+      expect(config.tenant_migration_paths).to eq(["db/tenant_migrate"])
+    end
+
+    it "defaults auto_insert_dev_middleware to true" do
+      expect(config.auto_insert_dev_middleware).to be true
+    end
+  end
+
+  describe "#tenant_migration_paths=" do
+    it "allows overriding tenant migration paths" do
+      config.tenant_migration_paths = ["db/custom_tenant_migrate"]
+      expect(config.tenant_migration_paths).to eq(["db/custom_tenant_migrate"])
+    end
+  end
+
+  describe "#auto_insert_dev_middleware=" do
+    it "allows disabling the gem's dev middleware insertion" do
+      config.auto_insert_dev_middleware = false
+      expect(config.auto_insert_dev_middleware).to be false
+    end
   end
 
   describe "#connection_class=" do
